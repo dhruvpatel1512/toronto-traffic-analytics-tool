@@ -1,25 +1,38 @@
-
 import sys
+import os
+import matplotlib.pyplot as plt
+import pandas as pd
+
 from src.data_loader import load_data
 from src.hourly import collisions_by_hour, get_peak_hour
+from src.neighbourhood import collisions_by_neighbourhood, top_10_neighbourhoods, plot_top_neighbourhoods, NEIGHBOURHOOD_COL
 
 DATA_PATH = "data/Traffic_Collisions_Open_Data.csv"
+OUTPUT_DIR  = "outputs"
+  
+def save_figure(fig: plt.Figure, filename: str) -> None:
+
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    filepath = os.path.join(OUTPUT_DIR, filename)
+    fig.savefig(filepath, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    print(f"Chart saved: {filepath}")
 
 def run_pipeline():
-
-    print("Toronto Traffic Collision Analytics Tool\n")
-
-    print("Loading dataset...\n")
-
+    print("Toronto Traffic Collision Analytics Tool")
+    print("-" * 40)
+ 
+    # US-01: Load and validate dataset
+    print("\nLoading dataset...\n")
     df = load_data(DATA_PATH)
-
-
+ 
     if df is None:
         print(f"Error: Could not load data from {DATA_PATH}")
         sys.exit(1)
+ 
+    print(f"Dataset ready: {df.shape[0]} rows, {df.shape[1]} columns")
+    print("preview rows:", (df.head()))
 
-    #print("\nDataset loaded:", df.shape[0], "rows,", df.shape[1], "columns")
-    print("\n",df)
 
     #US-02 - Collisions by Hour
     print("\nAnalyzing collisions by hour of day...")
@@ -31,7 +44,15 @@ def run_pipeline():
         print(f"\nPeak hour for collisions: {peak_hour}:00")
     else:
         print("\nNo valid hour data available to determine peak hour.")
-      
+
+    #US-03 - Collisions by Neighbourhood
+    print("\nAnalyzing collisions by neighbourhood...\n")
+    neighbourhood_stats = collisions_by_neighbourhood(df)
+    print(f"Total neighbourhoods found:", len(neighbourhood_stats))
+    print("\nTop 10 Neighbourhoods by Collision Count:")
+    print(top_10_neighbourhoods(df).to_string(index=False),"\n")
+    
+    save_figure(plot_top_neighbourhoods(df, top_n=10), "top_neighbourhoods.png")
 
 if __name__ == "__main__":
 
