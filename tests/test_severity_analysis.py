@@ -23,3 +23,13 @@ def test_fatal_count(sample_df):
 def test_handles_missing_severity(sample_df):
     result = collision_severity(sample_df)
     assert result['count'].sum() == 4
+
+# Tests for edge cases
+def test_empty_dataframe():
+    empty_df = pd.DataFrame({'ACCLASS': []})
+    result = collision_severity(empty_df)
+    assert len(result) == 0
+
+def test_percentage_sums_to_100(sample_df):
+    result = collision_severity(sample_df)
+    assert abs(result['percentage'].sum() - 100.0) < 0.01    
