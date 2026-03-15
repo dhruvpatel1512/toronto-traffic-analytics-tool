@@ -6,7 +6,7 @@ import pandas as pd
 from src.data_loader import load_data
 from src.hourly import collisions_by_hour, get_peak_hour
 from src.neighbourhood import collisions_by_neighbourhood, top_10_neighbourhoods, plot_top_neighbourhoods, NEIGHBOURHOOD_COL
-
+from src.severity_analysis import collision_severity, fatal_collisions
 DATA_PATH = "data/Traffic_Collisions_Open_Data.csv"
 OUTPUT_DIR  = "outputs"
   
@@ -54,6 +54,14 @@ def run_pipeline():
     
     save_figure(plot_top_neighbourhoods(df, top_n=10), "top_neighbourhoods.png")
 
+    #US-04 - Collision Severity Analysis
+    print("\nAnalyzing collision severity...\n")
+    severity_stats = collision_severity(df)
+    print("Collision Severity Breakdown:")
+    print(severity_stats.to_string(index=False))
+
+    fatals = fatal_collisions(df)
+    print(f"\nTotal fatal collisions: {len(fatals)}")
 if __name__ == "__main__":
 
     run_pipeline()
