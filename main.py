@@ -32,8 +32,8 @@ def run_pipeline():
         print(f"Error: Could not load data from {DATA_PATH}")
         sys.exit(1)
  
-    print(f"Dataset ready: {df.shape[0]} rows, {df.shape[1]} columns")
-    print("preview rows:", (df.head()))
+    print("\nDataset ready: {df.shape[0]} rows, {df.shape[1]} columns")
+    print("\nPreview rows:\n",(df.head()))
 
 
     #US-02 - Collisions by Hour
