@@ -43,7 +43,8 @@ def run_pipeline():
     print(hourly_stats)
     peak_hour = get_peak_hour(df)
     if peak_hour is not None:
-        print(f"\nPeak hour for collisions: {peak_hour}:00")
+        time_of_day = hourly_stats.loc[hourly_stats['hour'] == peak_hour, 'time_of_day'].values[0]
+        print(f"\nPeak hour for collisions: {peak_hour}:00 {time_of_day}")
     else:
         print("\nNo valid hour data available to determine peak hour.")
 
