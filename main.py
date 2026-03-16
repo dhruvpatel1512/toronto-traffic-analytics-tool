@@ -7,6 +7,8 @@ from src.data_loader import load_data
 from src.hourly import collisions_by_hour, get_peak_hour
 from src.neighbourhood import collisions_by_neighbourhood, top_10_neighbourhoods, plot_top_neighbourhoods, NEIGHBOURHOOD_COL
 from src.severity_analysis import collision_severity, fatal_collisions
+from src.road_user import collisions_by_road_user, vulnerable_road_users
+
 DATA_PATH = "data/Traffic_Collisions_Open_Data.csv"
 OUTPUT_DIR  = "outputs"
   
@@ -62,6 +64,15 @@ def run_pipeline():
 
     fatals = fatal_collisions(df)
     print(f"\nTotal fatal collisions: {len(fatals)}")
+
+    #US-05 - Collisions by Road User Type
+    print("\nAnalyzing road user type breakdown...\n")
+    user_stats = collisions_by_road_user(df)
+    print("Road User Type Breakdown:")
+    print(user_stats.to_string(index=False))
+
+    vulnerable = vulnerable_road_users(df)
+    print(f"\nVulnerable road user records (pedestrians + cyclists): {len(vulnerable)}")
 if __name__ == "__main__":
 
     run_pipeline()
