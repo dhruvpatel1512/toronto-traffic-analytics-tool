@@ -18,6 +18,7 @@ def _filter_valid_neighbourhoods(df: pd.DataFrame) -> pd.Series:
     Drops: NaN, empty string "", and the "NSA" placeholder.
     """
     col = df[NEIGHBOURHOOD_COL].dropna()
+    col = col.astype(str).str.strip()
     return col[~col.isin(INVALID_VALUES)]
  
  
@@ -43,8 +44,13 @@ def _add_percentage_and_rank(counts: pd.DataFrame) -> pd.DataFrame:
     """
     total = counts["count"].sum()
     result = counts.copy()
-    result["percentage"] = (result["count"] / total * 100).round(2)
-    result["rank"] = range(1, len(result) + 1)
+    
+    if total == 0:
+        result["percentage"] = 0.0
+    else:
+        result["percentage"] = (result["count"] / total * 100).round(2)
+    
+    result["rank"] = result["count"].rank(method="min", ascending=False).astype(int)
     return result
  
  
@@ -109,6 +115,11 @@ def plot_top_neighbourhoods(df: pd.DataFrame, top_n: int = 10) -> plt.Figure:
     matplotlib.figure.Figure
     """
     data = collisions_by_neighbourhood(df).head(top_n)
+    if data.empty:
+        fig, ax = plt.subplots(figsize=(10, 6))
+        ax.text(0.5, 0.5, "No valid neighbourhood data available", ha="center", va="center", fontsize=12)
+        ax.axis("off")
+        return fig
  
     fig, ax = plt.subplots(figsize=(10, 6))
  
