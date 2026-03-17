@@ -1,7 +1,3 @@
-# [US-08] Red: failing test for monthly_trends()
-# monthly_trends does not exist yet in time_trends.py
-# all tests below will FAIL at import
-
 import pytest
 import pandas as pd
 import sys
@@ -13,6 +9,7 @@ from src.time_trends import monthly_trends
 
 
 def make_sample_data():
+    '''Creates a sample DataFrame with OCC_DATE for testing monthly trends.'''
     data = {
         'OCC_DATE': [
             '2021-01-15', '2021-01-20', '2021-02-10',
@@ -26,12 +23,15 @@ def make_sample_data():
 
 
 def test_monthly_trends_returns_dataframe():
+    '''Tests that the function returns a DataFrame.'''
     df = make_sample_data()
     result = monthly_trends(df)
     assert isinstance(result, pd.DataFrame)
 
 
 def test_monthly_trends_has_required_columns():
+    '''Tests that the result has the expected columns.'''
+
     df = make_sample_data()
     result = monthly_trends(df)
     assert 'year' in result.columns
@@ -41,6 +41,8 @@ def test_monthly_trends_has_required_columns():
 
 
 def test_monthly_trends_sorted_chronologically():
+    '''Tests that the result is sorted by year and month.'''
+
     df = make_sample_data()
     result = monthly_trends(df)
     year_month_values = result['year'] * 100 + result['month']
@@ -48,6 +50,8 @@ def test_monthly_trends_sorted_chronologically():
 
 
 def test_monthly_trends_correct_counts():
+    '''Tests that the monthly collision counts are correct.'''
+
     df = make_sample_data()
     result = monthly_trends(df)
     jan_2021 = result[(result['year'] == 2021) & (result['month'] == 1)]
@@ -57,6 +61,7 @@ def test_monthly_trends_correct_counts():
 
 
 def test_monthly_trends_yoy_is_none_for_first_year():
+    '''Tests that the year-over-year change is NaN for the first year of data.'''
     df = make_sample_data()
     result = monthly_trends(df)
     first_year_rows = result[result['year'] == result['year'].min()]
@@ -64,6 +69,8 @@ def test_monthly_trends_yoy_is_none_for_first_year():
 
 
 def test_monthly_trends_empty_dataframe():
+    '''Tests that the function handles an empty DataFrame without errors.'''
+
     df = pd.DataFrame(columns=['OCC_DATE'])
     df['OCC_DATE'] = pd.to_datetime(df['OCC_DATE'])
     result = monthly_trends(df)
@@ -72,6 +79,7 @@ def test_monthly_trends_empty_dataframe():
 
 
 def test_monthly_trends_missing_date_column():
+    '''Tests that the function raises an error if OCC_DATE column is missing.'''
     df = pd.DataFrame({'some_other_col': [1, 2, 3]})
     with pytest.raises(KeyError):
         monthly_trends(df)

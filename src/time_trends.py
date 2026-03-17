@@ -3,7 +3,7 @@ import pandas as pd
 DAY_ORDER = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 WEEKEND_DAYS = ["Saturday", "Sunday"]
 
-
+# US-07 Day of the week
 def collisions_by_day(df):
     """Returns collision counts by day of week, Mon–Sun order, with weekend flag."""
     counts = _count_by_day(df)
@@ -80,3 +80,47 @@ def _sort_by_day_order(counts):
     """Sorts rows Monday to Sunday."""
     counts["day"] = pd.Categorical(counts["day"], categories=DAY_ORDER, ordered=True)
     return counts.sort_values("day").reset_index(drop=True)
+
+
+# US-08 Monthly trends
+
+def monthly_trends(df: pd.DataFrame)-> pd.DataFrame:
+    """Returns monthly collision counts and year-over-year percentage change."""
+    dates = df['OCC_DATE']
+ 
+    # handle empty dataframe
+    if len(df) == 0:
+        empty = pd.DataFrame(columns=['year', 'month', 'collision_count', 'yoy_change_pct'])
+        return empty
+ 
+    #seperate year and months
+    temp = df.copy()
+    temp['year'] = pd.to_datetime(temp['OCC_DATE']).dt.year
+    temp['month'] = pd.to_datetime(temp['OCC_DATE']).dt.month
+ 
+    #collisions count per year+month
+    grouped = temp.groupby(['year', 'month']).size().reset_index()
+    grouped.columns = ['year', 'month', 'collision_count']
+ 
+    #oldest to newest
+    grouped = grouped.sort_values(['year', 'month']).reset_index(drop=True)
+ 
+    yoy_list = []
+    for i, row in grouped.iterrows():
+        prev_year = row['year'] - 1
+        prev_row = grouped[(grouped['year'] == prev_year) & (grouped['month'] == row['month'])]
+ 
+        if len(prev_row) == 0:
+            yoy_list.append(float('nan'))
+        else:
+            prev_count = prev_row['collision_count'].values[0]
+            if prev_count == 0:
+                yoy_list.append(float('nan'))
+            else:
+                change = ((row['collision_count'] - prev_count) / prev_count) * 100
+                yoy_list.append(round(change, 2))
+ 
+    grouped['yoy_change_pct'] = yoy_list
+ 
+    return grouped
+ 
