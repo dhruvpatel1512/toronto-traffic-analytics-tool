@@ -83,3 +83,44 @@ def test_monthly_trends_missing_date_column():
     df = pd.DataFrame({'some_other_col': [1, 2, 3]})
     with pytest.raises(KeyError):
         monthly_trends(df)
+
+
+#edge cases
+
+def test_monthly_trends_single_row():
+    data = {'OCC_DATE': ['2021-06-01']}
+    df = pd.DataFrame(data)
+    df['OCC_DATE'] = pd.to_datetime(df['OCC_DATE'])
+    result = monthly_trends(df)
+    assert len(result) == 1
+    assert pd.isna(result['yoy_change_pct'].values[0])
+
+def test_monthly_trends_yoy_positive_growth():
+    data = {
+        'OCC_DATE': [
+            '2021-01-01', '2021-01-15', '2022-01-01', '2022-01-15', '2022-01-20'
+        ]
+    }
+    df = pd.DataFrame(data)
+    df['OCC_DATE'] = pd.to_datetime(df['OCC_DATE'])
+    result = monthly_trends(df)
+    jan_2022 = result[(result['year'] == 2022) & (result['month'] == 1)]
+    assert jan_2022['yoy_change_pct'].values[0] == 50.0 
+
+def test_monthly_trends_yoy_negative_growth():
+    data = {
+        'OCC_DATE': [
+            '2021-01-01', '2021-01-15', '2021-01-20', '2022-01-01'
+        ]
+    }
+    df = pd.DataFrame(data)
+    df['OCC_DATE'] = pd.to_datetime(df['OCC_DATE'])
+    result = monthly_trends(df)
+    jan_2022 = result[(result['year'] == 2022) & (result['month'] == 1)]
+    assert jan_2022['yoy_change_pct'].values[0] == -66.67
+
+def test_all_monthly_trends_yoy_zero_previous():
+    df = pd.DataFrame({'OCC_DATE': [None, None, None]})
+    df['OCC_DATE'] = pd.to_datetime(df['OCC_DATE'])
+    result = monthly_trends(df)
+    assert len(result) == 0
