@@ -1,19 +1,17 @@
 #Collision by road user type
 
 import pandas as pd
-
-INVTYPE_COL = "INVTYPE"
  
 ROAD_USER_COLS = ["AUTOMOBILE", "MOTORCYCLE", "PASSENGER", "BICYCLE", "PEDESTRIAN"]
 
-def _map_to_category(raw_series: pd.Series) -> pd.Series:
-    """Map raw INVTYPE values to high-level road user categories."""
-    lookup: dict[str, str] = {}
-    for category, keywords in ROAD_USER_COLS.items():
-        for kw in keywords:
-            lookup[kw] = category
- 
-    return raw_series.map(lookup).fillna("Other")
+VULNERABLE_USERS = ["PEDESTRIAN", "BICYCLE"]
+
+
+
+def _is_yes(series):
+    '''Helper function to check if a series contains "YES" (case-insensitive, with whitespace stripped).'''
+    return series.astype(str).str.strip().str.upper() == "YES"
+
 
 def collisions_by_road_user(df: pd.DataFrame) -> pd.DataFrame:
 
@@ -30,12 +28,13 @@ def collisions_by_road_user(df: pd.DataFrame) -> pd.DataFrame:
  
     result = pd.DataFrame(rows)
     total = result["count"].sum()
-    result["percentage"] = (result["count"] / total * 100).round(2)
+
+    if total == 0:
+        result["percentage"] = 0.0
+    else:
+        result["percentage"] = (result["count"] / total * 100).round(2)
  
     return result.sort_values("count", ascending=False).reset_index(drop=True)
-
-def _normalise_invtype(df: pd.DataFrame) -> pd.Series:
-    raise NotImplementedError
 
 def vulnerable_road_users(df: pd.DataFrame) -> pd.DataFrame:
     '''Filtering collisions involving pedestrians and cyclists.'''
@@ -47,3 +46,23 @@ def vulnerable_road_users(df: pd.DataFrame) -> pd.DataFrame:
     cyc_mask = df["BICYCLE"].astype(str).str.strip().str.upper() == "YES"
  
     return df[ped_mask | cyc_mask].reset_index(drop=True)
+
+def vulnerable_user_summary(df):
+    '''Provides a summary of vulnerable road user collisions.'''
+    vulnerable = vulnerable_road_users(df)
+    if vulnerable.empty:
+        return pd.DataFrame(columns=["road_user_type", "count", "percentage"])
+ 
+    ped_count = (vulnerable["PEDESTRIAN"].astype(str).str.strip().str.upper() == "YES").sum()
+    cyc_count = (vulnerable["BICYCLE"].astype(str).str.strip().str.upper() == "YES").sum()
+ 
+    total = ped_count + cyc_count
+    if total == 0:
+        return pd.DataFrame(columns=["road_user_type", "count", "percentage"])
+ 
+    data = [
+        {"road_user_type": "Pedestrian", "count": int(ped_count), "percentage": round(ped_count / total * 100, 2)},
+        {"road_user_type": "Bicycle", "count": int(cyc_count), "percentage": round(cyc_count / total * 100, 2)}
+    ]
+ 
+    return pd.DataFrame(data).sort_values("count", ascending=False).reset_index(drop=True)

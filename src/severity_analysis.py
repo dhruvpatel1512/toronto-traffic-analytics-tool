@@ -1,4 +1,6 @@
 # severity analysis
+
+import numpy as np
 import pandas as pd
 
 def collision_severity(df: pd.DataFrame) -> pd.DataFrame:
@@ -7,31 +9,34 @@ def collision_severity(df: pd.DataFrame) -> pd.DataFrame:
     Returning count and percentage share per severity type.
     """
     severity_cols = ['FATALITIES', 'INJURY_COLLISIONS', 'FTR_COLLISIONS', 'PD_COLLISIONS']
+    if not all(col in df.columns for col in severity_cols):
+        return pd.DataFrame(columns=['severity', 'count', 'percentage'])
+    
     cleaned = df.dropna(subset=severity_cols).copy()
 
-    def classify_severity(row):
-        # Handling both numeric and string values
-        fatalities = pd.to_numeric(row['FATALITIES'], errors='coerce') or 0
-        injury = str(row['INJURY_COLLISIONS']).strip().upper()
-        ftr = str(row['FTR_COLLISIONS']).strip().upper()
-        pd_col = str(row['PD_COLLISIONS']).strip().upper()
+    # Handling both numeric and string values
+    fatalities = pd.to_numeric(cleaned['FATALITIES'], errors='coerce').fillna(0)
+    injury= cleaned['INJURY_COLLISIONS'].astype(str).str.strip().str.upper()
+    ftr= cleaned['FTR_COLLISIONS'].astype(str).str.strip().str.upper()
+    pd_col= cleaned['PD_COLLISIONS'].astype(str).str.strip().str.upper()
 
-        if fatalities > 0:
-            return 'Fatal'
-        elif injury == 'YES':
-            return 'Non-Fatal Injury'
-        elif ftr == 'YES':
-            return 'Fail to Remain'
-        elif pd_col == 'YES':
-            return 'Property Damage Only'
-        else:
-            return 'Unknown'
+    conditions = [
+        fatalities > 0,
+        injury == 'YES',
+        ftr == 'YES',
+        pd_col == 'YES',
+        ]
+    label = ['Fatal', 'Non-Fatal Injury', 'Fail to Remain', 'Property Damage Only']
 
-    cleaned['severity'] = cleaned.apply(classify_severity, axis=1)
+    cleaned['severity'] = np.select(conditions, label, default='Unknown')
 
     grouped = cleaned.groupby('severity').size().reset_index(name='count')
     total = grouped['count'].sum()
-    grouped['percentage'] = (grouped['count'] / total * 100).round(2)
+
+    if total == 0:
+        grouped['percentage'] = 0.0
+    else:
+        grouped['percentage'] = (grouped['count'] / total * 100).round(2)
 
     return grouped.sort_values('count', ascending=False).reset_index(drop=True)
 

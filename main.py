@@ -7,7 +7,7 @@ from src.data_loader import load_data
 from src.hourly import collisions_by_hour, get_peak_hour
 from src.neighbourhood import collisions_by_neighbourhood, top_10_neighbourhoods, plot_top_neighbourhoods, NEIGHBOURHOOD_COL
 from src.severity_analysis import collision_severity, fatal_collisions
-from src.road_user import collisions_by_road_user, vulnerable_road_users
+from src.road_user import collisions_by_road_user, vulnerable_road_users, vulnerable_user_summary
 
 DATA_PATH = "data/Traffic_Collisions_Open_Data.csv"
 OUTPUT_DIR  = "outputs"
@@ -32,8 +32,8 @@ def run_pipeline():
         print(f"Error: Could not load data from {DATA_PATH}")
         sys.exit(1)
  
-    print(f"Dataset ready: {df.shape[0]} rows, {df.shape[1]} columns")
-    print("preview rows:", (df.head()))
+    print("\nDataset ready: {df.shape[0]} rows, {df.shape[1]} columns")
+    print("\nPreview rows:\n",(df.head()))
 
 
     #US-02 - Collisions by Hour
@@ -43,7 +43,8 @@ def run_pipeline():
     print(hourly_stats)
     peak_hour = get_peak_hour(df)
     if peak_hour is not None:
-        print(f"\nPeak hour for collisions: {peak_hour}:00")
+        time_of_day = hourly_stats.loc[hourly_stats['hour'] == peak_hour, 'time_of_day'].values[0]
+        print(f"\nPeak hour for collisions: {peak_hour}:00 {time_of_day}")
     else:
         print("\nNo valid hour data available to determine peak hour.")
 
@@ -67,12 +68,20 @@ def run_pipeline():
 
     #US-05 - Collisions by Road User Type
     print("\nAnalyzing road user type breakdown...\n")
+    
     user_stats = collisions_by_road_user(df)
     print("Road User Type Breakdown:")
     print(user_stats.to_string(index=False))
 
     vulnerable = vulnerable_road_users(df)
     print(f"\nVulnerable road user records (pedestrians + cyclists): {len(vulnerable)}")
+
+    vulnerable_road_users_summary = vulnerable_user_summary(df)
+    print("\nVulnerable Road User Summary:\n",vulnerable_road_users_summary.to_string(index=False))
+
+
+
+
 if __name__ == "__main__":
 
     run_pipeline()

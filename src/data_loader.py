@@ -1,6 +1,6 @@
 #Refactoring
 import pandas as pd
-
+from src.data_cleaner import fix_column_name, _report_missing_values, remove_zero_coordinates, strip_string_whitespace, replace_placeholders_strings, fix_hour_colomn, remove_duplicates    
 
 def load_data(filepath):
     """
@@ -12,7 +12,7 @@ def load_data(filepath):
         return None
     _print_summary(df)
     _report_missing_values(df)
-    df = _remove_zero_coordinates(df)
+    df = remove_zero_coordinates(df)
     return df
 
 
@@ -30,23 +30,3 @@ def _print_summary(df):
     print(f"Rows: {len(df)}, Columns: {len(df.columns)}")
     print(f"Columns: {list(df.columns)}")
 
-
-def _report_missing_values(df):
-    """Detecting and reporting missing values per column."""
-    missing = df.isnull().sum()
-    missing = missing[missing > 0]
-    if not missing.empty:
-        print("Missing values detected:")
-        print(missing)
-
-
-def _remove_zero_coordinates(df):
-    """Removing rows where LATITUDE or LONGITUDE is zero."""
-    if 'LATITUDE' not in df.columns or 'LONGITUDE' not in df.columns:
-        return df
-    before = len(df)
-    df = df[(df['LATITUDE'] != 0) & (df['LONGITUDE'] != 0)]
-    removed = before - len(df)
-    if removed > 0:
-        print(f"Removed {removed} rows with zero coordinates.")
-    return df
