@@ -8,7 +8,7 @@ from src.hourly import collisions_by_hour, get_peak_hour
 from src.neighbourhood import collisions_by_neighbourhood, top_10_neighbourhoods, plot_top_neighbourhoods, NEIGHBOURHOOD_COL
 from src.severity_analysis import collision_severity, fatal_collisions
 from src.road_user import collisions_by_road_user, vulnerable_road_users, vulnerable_user_summary
-from src.time_trends import collisions_by_day, get_busiest_day, get_safest_day, weekend_weekday_split, average_per_day_type, top_3_dangerous_days
+from src.time_trends import average_collisions_per_month, collisions_by_day, get_busiest_day, get_safest_day, weekend_weekday_split, average_per_day_type, top_3_dangerous_days, monthly_trends, get_busiest_month, get_quietest_month, worst_year, best_year, top_3_worst_months
 
 
 DATA_PATH = "data/Traffic_Collisions_Open_Data.csv"
@@ -95,7 +95,31 @@ def run_pipeline():
 
     print("\nTop 3 Most Dangerous Days:")
     print(top_3_dangerous_days(df).to_string(index=False))
+ 
+    # US-08: Monthly Trends
+    print("\nAnalyzing monthly collision trends...\n")
+    monthly_stats = monthly_trends(df)
+    print("Monthly Collision Trends:")
+    print(monthly_stats.to_string(index=False))
 
+    busiest_month, busiest_month_count = get_busiest_month(df)
+    print(f"\nBusiest month: Month {busiest_month} ({busiest_month_count} total collisions)")
+
+    quietest_month, quietest_month_count = get_quietest_month(df)
+    print(f"Quietest month: Month {quietest_month} ({quietest_month_count} total collisions)")
+
+    worst_yr, worst_yr_count = worst_year(df)
+    print(f"Worst year: {worst_yr} ({worst_yr_count} collisions)")
+
+    best_yr, best_yr_count = best_year(df)
+    print(f"Best year: {best_yr} ({best_yr_count} collisions)")
+
+    avg_per_month = average_collisions_per_month(df)
+    print(f"Avg per month: {avg_per_month}")
+
+    print("\nTop 3 worst year-month combinations:")
+    print(top_3_worst_months(df).to_string(index=False))
+    
 
 if __name__ == "__main__":
     run_pipeline()

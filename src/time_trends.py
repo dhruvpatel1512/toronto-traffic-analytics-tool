@@ -1,5 +1,6 @@
 import pandas as pd
 
+
 DAY_ORDER = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 WEEKEND_DAYS = ["Saturday", "Sunday"]
 
@@ -81,46 +82,113 @@ def _sort_by_day_order(counts):
     counts["day"] = pd.Categorical(counts["day"], categories=DAY_ORDER, ordered=True)
     return counts.sort_values("day").reset_index(drop=True)
 
-
 # US-08 Monthly trends
 
-def monthly_trends(df: pd.DataFrame)-> pd.DataFrame:
-    """Returns monthly collision counts and year-over-year percentage change."""
-    dates = df['OCC_DATE']
- 
-    # handle empty dataframe
-    if len(df) == 0:
-        empty = pd.DataFrame(columns=['year', 'month', 'collision_count', 'yoy_change_pct'])
-        return empty
- 
-    #seperate year and months
-    temp = df.copy()
-    temp['year'] = pd.to_datetime(temp['OCC_DATE']).dt.year
-    temp['month'] = pd.to_datetime(temp['OCC_DATE']).dt.month
- 
-    #collisions count per year+month
+def _clean_dates(df: pd.DataFrame) -> pd.DataFrame:
+    """Drops rows with null OCC_DATE. Raises KeyError if column is missing."""
+    _ = df['OCC_DATE']
+    return df.dropna(subset=['OCC_DATE']).copy()
+
+def _get_yoy_change(row: pd.Series, grouped: pd.DataFrame) -> float:
+    """Calculates year-over-year percentage change for a given row."""
+    prev_year = row['year'] - 1
+    prev_row = grouped[(grouped['year'] == prev_year) & (grouped['month'] == row['month'])]
+
+    if len(prev_row) == 0:
+        return float('nan')
+
+    prev_count = prev_row['collision_count'].values[0]
+    if prev_count == 0:
+        return float('nan')
+
+    change = ((row['collision_count'] - prev_count) / prev_count) * 100
+    return round(change, 2)
+
+
+def _count_by_year_month(df: pd.DataFrame) -> pd.DataFrame:
+    """Counts collisions per year and month, sorted chronologically."""
+    temp = pd.DataFrame()
+    temp['OCC_DATE'] = pd.to_datetime(df['OCC_DATE'], errors='coerce')
+    temp = temp.dropna(subset=['OCC_DATE'])
+
+    temp['year'] = temp['OCC_DATE'].dt.year.astype(int)
+    temp['month'] = temp['OCC_DATE'].dt.month.astype(int)
+
     grouped = temp.groupby(['year', 'month']).size().reset_index()
     grouped.columns = ['year', 'month', 'collision_count']
- 
-    #oldest to newest
     grouped = grouped.sort_values(['year', 'month']).reset_index(drop=True)
- 
-    yoy_list = []
-    for i, row in grouped.iterrows():
-        prev_year = row['year'] - 1
-        prev_row = grouped[(grouped['year'] == prev_year) & (grouped['month'] == row['month'])]
- 
-        if len(prev_row) == 0:
-            yoy_list.append(float('nan'))
-        else:
-            prev_count = prev_row['collision_count'].values[0]
-            if prev_count == 0:
-                yoy_list.append(float('nan'))
-            else:
-                change = ((row['collision_count'] - prev_count) / prev_count) * 100
-                yoy_list.append(round(change, 2))
- 
-    grouped['yoy_change_pct'] = yoy_list
- 
     return grouped
+
+
+def _count_by_year(df: pd.DataFrame) -> pd.DataFrame:
+    """Counts total collisions per year."""
+    temp = pd.DataFrame()
+    temp['OCC_DATE'] = pd.to_datetime(df['OCC_DATE'], errors='coerce')
+    temp = temp.dropna(subset=['OCC_DATE'])
+
+    temp['year'] = temp['OCC_DATE'].dt.year.astype(int)
+
+    yearly = temp.groupby('year').size().reset_index()
+    yearly.columns = ['year', 'count']
+    return yearly
+
+def monthly_trends(df: pd.DataFrame) -> pd.DataFrame:
+    """Returns monthly collision counts and year-over-year percentage change."""
+    _ = df['OCC_DATE']
+ 
+    if df.empty:
+        return pd.DataFrame(columns=['year', 'month', 'collision_count', 'yoy_change_pct'])
+ 
+    clean = _clean_dates(df)
+    result = _count_by_year_month(clean)
+    result['yoy_change_pct'] = result.apply(_get_yoy_change, axis=1, grouped=result)
+    return result
+ 
+ 
+def get_busiest_month(df: pd.DataFrame) -> tuple:
+    """Returns the calendar month (1-12) with the most total collisions across all years."""
+    clean = _clean_dates(df)
+    clean['month'] = pd.to_datetime(clean['OCC_DATE'], errors='coerce').dt.month.astype(int)
+    monthly = clean.groupby('month').size().reset_index()
+    monthly.columns = ['month', 'count']
+    row = monthly.loc[monthly['count'].idxmax()]
+    return int(row['month']), int(row['count'])
+ 
+ 
+def get_quietest_month(df: pd.DataFrame) -> tuple:
+    """Returns the calendar month (1-12) with the fewest total collisions across all years."""
+    clean = _clean_dates(df)
+    clean['month'] = pd.to_datetime(clean['OCC_DATE'], errors='coerce').dt.month.astype(int)
+    monthly = clean.groupby('month').size().reset_index()
+    monthly.columns = ['month', 'count']
+    row = monthly.loc[monthly['count'].idxmin()]
+    return int(row['month']), int(row['count'])
+ 
+ 
+def worst_year(df: pd.DataFrame) -> tuple:
+    """Returns the year with the most total collisions."""
+    clean = _clean_dates(df)
+    yearly = _count_by_year(clean)
+    row = yearly.loc[yearly['count'].idxmax()]
+    return int(row['year']), int(row['count'])
+ 
+ 
+def best_year(df: pd.DataFrame) -> tuple:
+    """Returns the year with the fewest total collisions."""
+    clean = _clean_dates(df)
+    yearly = _count_by_year(clean)
+    row = yearly.loc[yearly['count'].idxmin()]
+    return int(row['year']), int(row['count'])
+ 
+ 
+def top_3_worst_months(df: pd.DataFrame) -> pd.DataFrame:
+    """Returns the top 3 year-month combinations by collision count."""
+    result = monthly_trends(df)
+    return result.sort_values('collision_count', ascending=False).head(3).reset_index(drop=True)
+ 
+ 
+def average_collisions_per_month(df: pd.DataFrame) -> float:
+    """Returns the average number of collisions per month across the full dataset."""
+    result = monthly_trends(df)
+    return round(float(result['collision_count'].mean()), 2)
  
