@@ -9,6 +9,7 @@ from src.neighbourhood import collisions_by_neighbourhood, top_10_neighbourhoods
 from src.severity_analysis import collision_severity, fatal_collisions
 from src.road_user import collisions_by_road_user, vulnerable_road_users, vulnerable_user_summary
 from src.time_trends import average_collisions_per_month, collisions_by_day, get_busiest_day, get_safest_day, weekend_weekday_split, average_per_day_type, top_3_dangerous_days, monthly_trends, get_busiest_month, get_quietest_month, worst_year, best_year, top_3_worst_months
+from src.danger_zones import top_danger_zones
 
 
 DATA_PATH = "data/Traffic_Collisions_Open_Data.csv"
@@ -74,7 +75,7 @@ def run_pipeline():
     vulnerable_road_users_summary = vulnerable_user_summary(df)
     print("\nVulnerable Road User Summary:\n", vulnerable_road_users_summary.to_string(index=False))
 
-   # US-07: Collisions by Day of Week
+    # US-07: Collisions by Day of Week
     print("\nAnalyzing collisions by day of week...\n")
     day_stats = collisions_by_day(df)
     print("Collisions by Day of Week:")
@@ -119,7 +120,13 @@ def run_pipeline():
 
     print("\nTop 3 worst year-month combinations:")
     print(top_3_worst_months(df).to_string(index=False))
-    
+
+    # US-09: Top Danger Zones
+    print("\nAnalyzing top danger zones...\n")
+    danger_zones = top_danger_zones(df, top_n=10)
+    print("Top 10 Danger Zones by Collision Count:")
+    print(danger_zones.to_string(index=False))
+
 
 if __name__ == "__main__":
     run_pipeline()
