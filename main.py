@@ -10,11 +10,13 @@ from src.severity_analysis import collision_severity, fatal_collisions
 from src.road_user import collisions_by_road_user, vulnerable_road_users, vulnerable_user_summary
 from src.time_trends import average_collisions_per_month, collisions_by_day, get_busiest_day, get_safest_day, weekend_weekday_split, average_per_day_type, top_3_dangerous_days, monthly_trends, get_busiest_month, get_quietest_month, worst_year, best_year, top_3_worst_months
 from src.danger_zones import top_danger_zones
+from src.risk_index import risk_index, pedestrian_risk, cyclist_risk, vulnerable_user_risk, yoy_risk_trend, worst_best_year, top_3_vulnerable_years
 
 
 DATA_PATH = "data/Traffic_Collisions_Open_Data.csv"
-OUTPUT_DIR  = "outputs"
-  
+OUTPUT_DIR = "outputs"
+
+
 def save_figure(fig: plt.Figure, filename: str) -> None:
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     filepath = os.path.join(OUTPUT_DIR, filename)
@@ -22,20 +24,21 @@ def save_figure(fig: plt.Figure, filename: str) -> None:
     plt.close(fig)
     print(f"Chart saved: {filepath}")
 
+
 def run_pipeline():
     print("Toronto Traffic Collision Analytics Tool")
     print("-" * 40)
- 
+
     # US-01: Load and validate dataset
     print("\nLoading dataset...\n")
     df = load_data(DATA_PATH)
- 
+
     if df is None:
         print(f"Error: Could not load data from {DATA_PATH}")
         sys.exit(1)
- 
-    print("\nDataset ready: {df.shape[0]} rows, {df.shape[1]} columns")
-    print("\nPreview rows:\n", (df.head()))
+
+    print(f"\nDataset ready: {df.shape[0]} rows, {df.shape[1]} columns")
+    print("\nPreview rows:\n", df.head())
 
     # US-02: Collisions by Hour
     print("\nAnalyzing collisions by hour of day...")
@@ -96,7 +99,7 @@ def run_pipeline():
 
     print("\nTop 3 Most Dangerous Days:")
     print(top_3_dangerous_days(df).to_string(index=False))
- 
+
     # US-08: Monthly Trends
     print("\nAnalyzing monthly collision trends...\n")
     monthly_stats = monthly_trends(df)
@@ -123,10 +126,37 @@ def run_pipeline():
 
     # US-09: Top Danger Zones
     print("\nAnalyzing top danger zones...\n")
+    df = df.rename(columns={'LAT_WGS84': 'LATITUDE', 'LONG_WGS84': 'LONGITUDE'})
     danger_zones = top_danger_zones(df, top_n=10)
     print("Top 10 Danger Zones by Collision Count:")
     print(danger_zones.to_string(index=False))
 
+ # US-10: Pedestrian & Cyclist Risk Index
+    print("\nAnalyzing pedestrian and cyclist risk index...\n")
+
+    print("Risk Index by Road User Type:")
+    print(risk_index(df).to_string(index=False))
+
+    print("\n" + pedestrian_risk(df))
+    print("\n" + cyclist_risk(df))
+
+    print("\nVulnerable User Combined Risk:")
+    print(vulnerable_user_risk(df).to_string(index=False))
+    trend = yoy_risk_trend(df)
+    print("\nYear-over-Year Risk Trend (Pedestrian, Cyclist & Automobile):")
+    print(trend.to_string(index=False))
+
+    print("\nPedestrian Year Analysis:")
+    print(worst_best_year(trend, 'PEDESTRIAN'))
+
+    print("\nCyclist Year Analysis:")
+    print(worst_best_year(trend, 'BICYCLE'))
+
+    print("\nAutomobile Year Analysis:")
+    print(worst_best_year(trend, 'AUTOMOBILE'))
+
+    print("\nTop 3 worst years for  pedestrian & cyclist:")
+    print(top_3_vulnerable_years(trend).to_string(index=False))
 
 if __name__ == "__main__":
     run_pipeline()
