@@ -5,7 +5,7 @@ import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
-from src.time_trends import monthly_trends
+from src.monthly_trends import monthly_trends
 
 
 def make_sample_data():
