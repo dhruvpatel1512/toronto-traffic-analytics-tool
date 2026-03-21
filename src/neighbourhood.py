@@ -1,7 +1,5 @@
 import pandas as pd
 import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 
 NEIGHBOURHOOD_COL = "NEIGHBOURHOOD_158"
 INVALID_VALUES = {"NSA", ""}
@@ -98,54 +96,4 @@ def top_10_neighbourhoods(df: pd.DataFrame) -> pd.DataFrame:
     """
     return collisions_by_neighbourhood(df).head(10).reset_index(drop=True)
  
- 
-def plot_top_neighbourhoods(df: pd.DataFrame, top_n: int = 10) -> plt.Figure:
-    """
-    Horizontal bar chart of the top-N neighbourhoods by collision count.
- 
-    Parameters
-    ----------
-    df : pd.DataFrame
-        Toronto collisions DataFrame.
-    top_n : int
-        Number of neighbourhoods to display (default 10).
- 
-    Returns
-    -------
-    matplotlib.figure.Figure
-    """
-    data = collisions_by_neighbourhood(df).head(top_n)
-    if data.empty:
-        fig, ax = plt.subplots(figsize=(10, 6))
-        ax.text(0.5, 0.5, "No valid neighbourhood data available", ha="center", va="center", fontsize=12)
-        ax.axis("off")
-        return fig
- 
-    fig, ax = plt.subplots(figsize=(10, 6))
- 
-    ax.barh(
-        data["neighbourhood"][::-1],
-        data["count"][::-1],
-        color="#e05c5c",
-        edgecolor="white",
-    )
-    ax.set_xlabel("Number of Collisions", fontsize=11)
-    ax.set_title(
-        f"Top {top_n} Neighbourhoods by Collision Count",
-        fontsize=13,
-        fontweight="bold",
-    )
-    ax.tick_params(axis="y", labelsize=9)
- 
-    for bar, val in zip(ax.patches, data["count"][::-1]):
-        ax.text(
-            bar.get_width() + 0.3,
-            bar.get_y() + bar.get_height() / 2,
-            str(val),
-            va="center",
-            fontsize=8,
-        )
- 
-    fig.tight_layout()
-    return fig
  
