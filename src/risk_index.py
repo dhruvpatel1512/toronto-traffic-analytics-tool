@@ -123,3 +123,28 @@ def yoy_risk_trend(df):
         rows.extend(_compute_yearly_risk(year, group, available))
 
     return pd.DataFrame(rows).sort_values(['USER_TYPE', 'YEAR']).reset_index(drop=True)
+
+def worst_best_year(trend, user_type):
+    """Returning worst year, best year and avg risk score for a given user type."""
+    filtered = trend[trend['USER_TYPE'] == user_type]
+    if filtered.empty:
+        return f"No data found for {user_type}."
+    worst = filtered.loc[filtered['RISK_SCORE'].idxmax(), 'YEAR']
+    best = filtered.loc[filtered['RISK_SCORE'].idxmin(), 'YEAR']
+    avg = round(filtered['RISK_SCORE'].mean(), 4)
+    worst_score = filtered['RISK_SCORE'].max()
+    best_score = filtered['RISK_SCORE'].min()
+    return (
+        f"Worst year: {worst} (risk score: {worst_score})\n"
+        f"Safest year: {best} (risk score: {best_score})\n"
+        f"Avg risk score: {avg}"
+    )
+
+
+def top_3_vulnerable_years(trend):
+    """Returning top 3 worst years for pedestrians and cyclists combined."""
+    combined = trend[trend['USER_TYPE'].isin(['PEDESTRIAN', 'BICYCLE'])]
+    combined = combined.groupby('YEAR')['COUNT'].sum().reset_index()
+    combined.columns = ['YEAR', 'COMBINED_COUNT']
+    combined = combined.sort_values('COMBINED_COUNT', ascending=False).reset_index(drop=True)
+    return combined.head(3)
