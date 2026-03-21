@@ -90,11 +90,25 @@ def vulnerable_user_risk(df):
     }])
     return result
 
+def _compute_yearly_risk(year, group, available_cols):
+    """Computing risk score per road user type for a single year."""
+    total = len(group)
+    rows = []
+    for col in available_cols:
+        count = (group[col].str.upper() == 'YES').sum()
+        rows.append({
+            'YEAR': year,
+            'USER_TYPE': col,
+            'COUNT': count,
+            'RISK_SCORE': round(count / total, 4)
+        })
+    return rows
+
 
 def yoy_risk_trend(df):
-    """
+    """This inculdes these three:
     Year-over-year risk score for pedestrians, cyclists and automobiles.
-    Risk score per year = involved count / total collisions that year.
+    Risk score per year = involved count/total collisions that year.
     Returns DataFrame or a no-data message string.
     """
     if 'OCC_YEAR' not in df.columns:
@@ -106,22 +120,12 @@ def yoy_risk_trend(df):
 
     rows = []
     for year, group in df.groupby('OCC_YEAR'):
-        total = len(group)
-        for col in available:
-            count = (group[col].str.upper() == 'YES').sum()
-            rows.append({
-                'YEAR': year,
-                'USER_TYPE': col,
-                'COUNT': count,
-                'RISK_SCORE': round(count / total, 4)
-            })
+        rows.extend(_compute_yearly_risk(year, group, available))
 
-    result = pd.DataFrame(rows).sort_values(['USER_TYPE', 'YEAR']).reset_index(drop=True)
-    return result
-
+    return pd.DataFrame(rows).sort_values(['USER_TYPE', 'YEAR']).reset_index(drop=True)
 
 def worst_best_year(trend, user_type):
-    """Return worst year, best year and avg risk score for a given user type."""
+    """Returning worst year, best year and avg risk score for a given user type."""
     filtered = trend[trend['USER_TYPE'] == user_type]
     if filtered.empty:
         return f"No data found for {user_type}."
@@ -138,7 +142,7 @@ def worst_best_year(trend, user_type):
 
 
 def top_3_vulnerable_years(trend):
-    """Return top 3 worst years for pedestrians and cyclists combined."""
+    """Returning top 3 worst years for pedestrians and cyclists combined."""
     combined = trend[trend['USER_TYPE'].isin(['PEDESTRIAN', 'BICYCLE'])]
     combined = combined.groupby('YEAR')['COUNT'].sum().reset_index()
     combined.columns = ['YEAR', 'COMBINED_COUNT']
