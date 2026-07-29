@@ -5,10 +5,11 @@ import pandas as pd
 
 from src.data_loader import load_data
 from src.hourly import collisions_by_hour, get_peak_hour
-from src.neighbourhood import collisions_by_neighbourhood, top_10_neighbourhoods, plot_top_neighbourhoods, NEIGHBOURHOOD_COL
+from src.neighbourhood import collisions_by_neighbourhood, top_10_neighbourhoods, NEIGHBOURHOOD_COL
 from src.severity_analysis import collision_severity, fatal_collisions
 from src.road_user import collisions_by_road_user, vulnerable_road_users, vulnerable_user_summary
-from src.time_trends import average_collisions_per_month, collisions_by_day, get_busiest_day, get_safest_day, weekend_weekday_split, average_per_day_type, top_3_dangerous_days, monthly_trends, get_busiest_month, get_quietest_month, worst_year, best_year, top_3_worst_months
+from src.time_trends import collisions_by_day, get_busiest_day, get_safest_day, weekend_weekday_split, average_per_day_type, top_3_dangerous_days 
+from src.monthly_trends import average_collisions_per_month, monthly_trends, get_busiest_month, get_quietest_month, worst_year, best_year, top_3_worst_months
 from src.danger_zones import top_danger_zones
 from src.risk_index import risk_index, pedestrian_risk, cyclist_risk, vulnerable_user_risk, yoy_risk_trend, worst_best_year, top_3_vulnerable_years
 
@@ -57,8 +58,6 @@ def run_pipeline():
     neighbourhood_stats = collisions_by_neighbourhood(df)
     print(f"Total neighbourhoods found:", len(neighbourhood_stats))
     print("\nTop 10 Neighbourhoods by Collision Count:")
-    print(top_10_neighbourhoods(df).to_string(index=False), "\n")
-    save_figure(plot_top_neighbourhoods(df, top_n=10), "top_neighbourhoods.png")
 
     # US-04: Collision Severity Analysis
     print("\nAnalyzing collision severity...\n")
