@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from src.data_loader import load_data
 from src.hourly import collisions_by_hour, get_peak_hour, collisions_by_hour
-from src.neighbourhood import top_10_neighbourhoods, plot_top_neighbourhoods, collisions_by_neighbourhood, NEIGHBOURHOOD_COL
+from src.neighbourhood import collisions_by_neighbourhood, NEIGHBOURHOOD_COL
 from src.severity_analysis import fatal_collisions, collision_severity
 from src.severity_analysis import fatal_collisions, collision_severity
 from src.road_user import collisions_by_road_user, vulnerable_road_users, vulnerable_user_summary
